@@ -22,6 +22,7 @@ class Logger{
                 {   if(!running_)break;
                     std::unique_lock<std::mutex> ul(mtx_);
                     cv_.wait(ul, [this]{return !running_ || !queue_.empty();});
+                    if (!running_ && queue_.empty()) return;
                     file_<<queue_.front();
                     file_.flush();
                     queue_.pop();
@@ -29,6 +30,7 @@ class Logger{
                 }
 
             }
+            std::unique_lock<std::mutex> lock(mtx_);
             while(!queue_.empty()){
                 file_<<queue_.front();
                 file_.flush();
@@ -55,7 +57,7 @@ class Logger{
                 running_ = false;
                 cv_.notify_one();
             }
-            worker_.join();  // Wait for thread to finish
+            worker_.join(); 
         }
 
         void log(LogLevel level, const std::string& message) {
@@ -72,11 +74,18 @@ class Logger{
 
 };
 
+void task(Logger &logger){// it has to be pass by reference , because thread field cannot be copied
+    for (int i = 0; i < 100; ++i) {
+        logger.log(LogLevel::INFO, "Test message " + std::to_string(i));
+    }
+}
+
 
 int main() {
     Logger logger("log.txt");
-    for (int i = 0; i < 100000; ++i) {
-        logger.log(LogLevel::INFO, "Test message " + std::to_string(i));
-    }
+    std::thread t1(task , std::ref(logger));
+    std::thread t2(task , std::ref(logger));
+    t1.join();
+    t2.join();
     return 0;
 }
