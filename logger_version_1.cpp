@@ -27,6 +27,11 @@ class Logger{
                 }
 
             }
+            while(!queue_.empty()){
+                file_<<queue_.front();
+                file_.flush();
+                queue_.pop();
+            }
         }
 
     public:
@@ -43,7 +48,7 @@ class Logger{
         }
         void log(std::string message){
             std::unique_lock<std::mutex> ul(mtx_);
-            queue_.push(message);
+            queue_.push(message+"\n");
             ul.unlock();
             cv_.notify_one();
         }
@@ -53,7 +58,7 @@ class Logger{
 
 int main() {
     Logger logger("log.txt");
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < 100000; ++i) {
         logger.log("Test message " + std::to_string(i));
     }
     return 0;
