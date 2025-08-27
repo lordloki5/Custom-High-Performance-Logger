@@ -6,6 +6,8 @@
 #include <string>
 #include <mutex>
 
+enum class LogLevel { INFO, WARN, ERROR };
+
 class Logger{
     private:
         
@@ -34,6 +36,15 @@ class Logger{
             }
         }
 
+        std::string level_to_string(LogLevel level) {
+            switch (level) {
+                case LogLevel::INFO: return "INFO";
+                case LogLevel::WARN: return "WARN";
+                case LogLevel::ERROR: return "ERROR";
+                default: return "UNKNOWN";
+            }
+        }
+
     public:
         Logger(std::string filename) : file_(filename, std::ios::out | std::ios::app),worker_([this] { worker_thread(); }){
             
@@ -46,11 +57,17 @@ class Logger{
             }
             worker_.join();  // Wait for thread to finish
         }
-        void log(std::string message){
-            std::unique_lock<std::mutex> ul(mtx_);
-            queue_.push(message+"\n");
-            ul.unlock();
-            cv_.notify_one();
+
+        void log(LogLevel level, const std::string& message) {
+            auto timestamp = std::chrono::system_clock::now();
+            std::string formatted = std::format("[{}] [{}] {}\n",
+                                                std::chrono::duration_cast<std::chrono::milliseconds>(timestamp.time_since_epoch()).count(),
+                                                level_to_string(level), message);
+            {
+                std::unique_lock<std::mutex> lock(mtx_);
+                queue_.push(formatted);
+                cv_.notify_one();
+            }
         }
 
 };
@@ -59,7 +76,7 @@ class Logger{
 int main() {
     Logger logger("log.txt");
     for (int i = 0; i < 100000; ++i) {
-        logger.log("Test message " + std::to_string(i));
+        logger.log(LogLevel::INFO, "Test message " + std::to_string(i));
     }
     return 0;
 }
