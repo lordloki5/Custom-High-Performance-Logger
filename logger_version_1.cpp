@@ -9,8 +9,8 @@
 enum class LogLevel { INFO, WARN, ERROR };
 
 class Logger{
+
     private:
-        
         std::ofstream file_;
         std::queue<std::string> queue_;
         std::mutex mtx_;
@@ -37,7 +37,6 @@ class Logger{
                 queue_.pop();
             }
         }
-
         std::string level_to_string(LogLevel level) {
             switch (level) {
                 case LogLevel::INFO: return "INFO";
@@ -46,7 +45,6 @@ class Logger{
                 default: return "UNKNOWN";
             }
         }
-
     public:
         Logger(std::string filename) : file_(filename, std::ios::out | std::ios::app),worker_([this] { worker_thread(); }){
             
@@ -59,7 +57,6 @@ class Logger{
             }
             worker_.join(); 
         }
-
         void log(LogLevel level, const std::string& message) {
             auto timestamp = std::chrono::system_clock::now();
             std::string formatted = std::format("[{}] [{}] {}\n",
@@ -75,7 +72,7 @@ class Logger{
 };
 
 void task(Logger &logger){// it has to be pass by reference , because thread field cannot be copied
-    for (int i = 0; i < 100; ++i) {
+    for (unsigned long long i = 0; i < 10000000; ++i) {
         logger.log(LogLevel::INFO, "Test message " + std::to_string(i));
     }
 }
